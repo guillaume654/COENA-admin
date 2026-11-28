@@ -44,9 +44,17 @@ const loadVenueTransactions = cache(async (login: string, accessToken: string): 
     console.error(`Transactions for ${login} failed:`, e instanceof Error ? e.message : e);
     return { rows: [], error: status === 504 ? "slow" : "unavailable" };
   }
-  if (!Array.isArray(rows)) return { rows: [], error: "unavailable" };
+  // Accept both the current plain array and a paged envelope ({ results: [...] }), so a backend
+  // change to the response shape doesn't break the page. Full use of paging comes once its
+  // parameters are documented.
+  const list = Array.isArray(rows)
+    ? rows
+    : rows && typeof rows === "object" && Array.isArray((rows as { results?: unknown }).results)
+      ? (rows as { results: unknown[] }).results
+      : undefined;
+  if (!list) return { rows: [], error: "unavailable" };
   return {
-    rows: rows
+    rows: list
       .filter((r): r is Record<string, unknown> => !!r && typeof r === "object")
       .filter((r) => r.iCloudAccountName === login)
       .map((r) => fromDocument(r))
