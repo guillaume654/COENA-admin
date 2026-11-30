@@ -61,6 +61,7 @@ Backend behaviour (routes, access levels) is in the API reference shared by the 
 | `accountDemoRestricted` | 0 = none, 1 = partial, 2 = full lock (demo) |
 | `orderModule`, `iKentooIntegration` | ordering and POS (Lightspeed via HubRise) integration settings |
 | `mondoDBGraphsURLs` | URLs of the MongoDB Charts graphs shown in the iPad analytics |
+| `catalogModule`, `winesinCatalogue` | Wine catalogue (search across accounts). **Dropped (decision Nov 2026):** no opt-in collected; settings kept in the data but unused |
 
 ## Transaction (stock module, MongoDB)
 See [`data-model.md`](data-model.md) for how COENA Reserve reads them. `transactionType` 10 = sale ("Vente").
