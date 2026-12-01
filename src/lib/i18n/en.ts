@@ -78,6 +78,7 @@ const en: Dictionary = {
   dataErrors: {
     slow: "This venue’s sales couldn’t be loaded: the COENA server sends the whole history at once and took too long to respond. Loading by period will come with a future server update.",
     unavailable: "The COENA server didn’t respond. Try again in a moment.",
+    denied: "The COENA server doesn’t allow your account to view this venue’s data. Switch back to your venue or contact COENA.",
   },
   dashboard: {
     title: "Dashboard",

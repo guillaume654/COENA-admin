@@ -28,18 +28,31 @@ export function dataSource(): DataSource {
   return mode === "backend" ? "api" : mode === "demo" ? "demo" : "none";
 }
 
-/** Why venue data could not be loaded. "slow": the backend took too long (large history, no paging yet). */
-export type DataError = "slow" | "unavailable";
+/**
+ * Why venue data could not be loaded. "slow": the backend took too long (large history, no paging yet).
+ * "denied": the backend refused this venue's data (e.g. a linked venue it doesn't allow for this account).
+ */
+export type DataError = "slow" | "unavailable" | "denied";
+
+/**
+ * The backend answers 401 both for an expired session and for a venue it refuses. The middleware
+ * refreshes tokens before they expire, so on a venue the user switched to, a 401 means "refused":
+ * show it instead of logging the user out. On their own venue, it means the session is no longer valid.
+ */
+export function onUnauthorized(switched: boolean): DataError {
+  if (!switched) redirect("/login?expired=1");
+  return "denied";
+}
 
 type VenueLoad = { rows: CoenaTransaction[]; error?: DataError };
 
 /** All transactions of the active venue. The backend has no paging or date filter yet. Cached per request. */
-const loadVenueTransactions = cache(async (login: string, accessToken: string): Promise<VenueLoad> => {
+const loadVenueTransactions = cache(async (login: string, accessToken: string, switched: boolean): Promise<VenueLoad> => {
   let rows: unknown;
   try {
     rows = await backendGet<unknown>(`/transaction?iCloudAccountName=${encodeURIComponent(login)}`, accessToken);
   } catch (e) {
-    if (e instanceof BackendError && e.status === 401) redirect("/login?expired=1");
+    if (e instanceof BackendError && e.status === 401) return { rows: [], error: onUnauthorized(switched) };
     const status = e instanceof BackendError ? e.status : 0;
     console.error(`Transactions for ${login} failed:`, e instanceof Error ? e.message : e);
     return { rows: [], error: status === 504 ? "slow" : "unavailable" };
@@ -65,7 +78,7 @@ const loadVenueTransactions = cache(async (login: string, accessToken: string): 
 async function venueTransactions(): Promise<VenueLoad> {
   if (dataSource() === "demo") return { rows: demoTransactions };
   const session = await requireSession();
-  return loadVenueTransactions(session.activeLogin, session.accessToken);
+  return loadVenueTransactions(session.activeLogin, session.accessToken, session.activeLogin !== session.login);
 }
 
 export async function getTransactions({

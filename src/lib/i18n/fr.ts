@@ -77,6 +77,7 @@ const fr = {
   dataErrors: {
     slow: "Les ventes de cet établissement n’ont pas pu être chargées : le serveur COENA envoie tout l’historique en une fois et a mis trop de temps à répondre. Le chargement par période arrivera avec une prochaine évolution du serveur.",
     unavailable: "Le serveur COENA n’a pas répondu. Réessayez dans un instant.",
+    denied: "Le serveur COENA n’autorise pas votre compte à consulter les données de cet établissement. Revenez à votre établissement ou contactez COENA.",
   },
   dashboard: {
     title: "Tableau de bord",

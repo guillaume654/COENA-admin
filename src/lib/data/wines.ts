@@ -1,10 +1,9 @@
 import "server-only";
-import { redirect } from "next/navigation";
 import { cache } from "react";
 import { backendGet, BackendError } from "@/lib/auth/backend";
 import { requireSession } from "@/lib/auth/server";
 import type { DataError } from "./transactions";
-import { dataSource } from "./transactions";
+import { dataSource, onUnauthorized } from "./transactions";
 
 /**
  * Wines of the active venue, read through the COENA backend (GET /wine, paginated, max 100 per page).
@@ -144,7 +143,7 @@ async function fetchPage(login: string, token: string, page: number): Promise<Wi
 type VenueWines = { wines: Wine[]; truncated: boolean; error?: DataError };
 
 /** All wines of a venue, every page. Cached per request. */
-const loadVenueWines = cache(async (login: string, token: string): Promise<VenueWines> => {
+const loadVenueWines = cache(async (login: string, token: string, switched: boolean): Promise<VenueWines> => {
   try {
     const first = await fetchPage(login, token, 1);
     const totalPages = Math.max(1, Number(first.totalPages) || 1);
@@ -163,7 +162,9 @@ const loadVenueWines = cache(async (login: string, token: string): Promise<Venue
       .sort((a, b) => a.name.localeCompare(b.name, "fr") || (a.vintage ?? 0) - (b.vintage ?? 0));
     return { wines, truncated: totalPages > MAX_PAGES };
   } catch (e) {
-    if (e instanceof BackendError && e.status === 401) redirect("/login?expired=1");
+    if (e instanceof BackendError && e.status === 401) {
+      return { wines: [], truncated: false, error: onUnauthorized(switched) };
+    }
     console.error(`Wines for ${login} failed:`, e instanceof Error ? e.message : e);
     const status = e instanceof BackendError ? e.status : 0;
     return { wines: [], truncated: false, error: status === 504 ? "slow" : "unavailable" };
@@ -191,5 +192,5 @@ export async function getVenueWines(): Promise<VenueWines> {
   if (source === "none") return { wines: [], truncated: false };
   if (source === "demo") return { wines: DEMO_WINES, truncated: false };
   const session = await requireSession();
-  return loadVenueWines(session.activeLogin, session.accessToken);
+  return loadVenueWines(session.activeLogin, session.accessToken, session.activeLogin !== session.login);
 }
