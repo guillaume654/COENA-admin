@@ -1,0 +1,27 @@
+# AWS Amplify Hosting build settings for COENA Import (Next.js SSR, "WEB_COMPUTE" platform).
+# Monorepo: this app lives in the `import/` folder of the COENA-admin repository, next to COENA Reserve.
+version: 1
+applications:
+  - appRoot: import
+    frontend:
+      phases:
+        preBuild:
+          commands:
+            - nvm install 22 && nvm use 22
+            - node --version
+            - npm ci
+        build:
+          commands:
+            # Amplify's console variables are only visible during the build. Write the ones the
+            # server needs into .env.production so the running app can read them.
+            # None of them is exposed to the browser (no NEXT_PUBLIC_ prefix).
+            - env | grep -E '^(COENA_API_URL|SESSION_SECRET|ANTHROPIC_API_KEY)=' >> .env.production || true
+            - npm run build
+      artifacts:
+        baseDirectory: .next
+        files:
+          - '**/*'
+      cache:
+        paths:
+          - .next/cache/**/*
+          - node_modules/**/*

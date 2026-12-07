@@ -1,0 +1,80 @@
+@import "tailwindcss";
+
+/*
+ * COENA brand tokens (COENA_Brand_Reference v1.0) — the ONLY place colors are defined.
+ *   Garnet     #881124  accent · headlines · CTAs
+ *   Garnet fine #981328 small or thin garnet elements (icons, fine lines)
+ *   Black      #000000  backgrounds · body text
+ *   Dark gray  #707170  subtext · secondary elements
+ *   Light gray #B2B3B2  backgrounds · breathing space
+ * Surfaces and borders below are lighter tints of the light gray.
+ */
+:root {
+  --background: #f6f6f6;
+  --surface: #ffffff;
+  --surface-muted: #efefef;
+  --foreground: #000000;
+  --muted: #707170;
+  --border: #e0e0e0;
+  --brand: #881124;
+  --brand-fine: #981328;
+  --brand-foreground: #ffffff;
+  --brand-soft: #f6e8ea;
+  --sidebar: #000000;
+  --sidebar-foreground: #ffffff;
+  --sidebar-muted: #b2b3b2;
+  --sidebar-active: #881124;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --background: #000000;
+    --surface: #111111;
+    --surface-muted: #1b1b1b;
+    --foreground: #f2f2f2;
+    --muted: #b2b3b2;
+    --border: #2a2a2a;
+    --brand: #881124;
+    --brand-fine: #d4566b; /* lifted garnet so thin elements stay legible on black */
+    --brand-foreground: #ffffff;
+    --brand-soft: #2a0d12;
+    --sidebar: #000000;
+    --sidebar-foreground: #ffffff;
+    --sidebar-muted: #b2b3b2;
+    --sidebar-active: #881124;
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-brand: var(--brand);
+  --color-brand-fine: var(--brand-fine);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-brand-soft: var(--brand-soft);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-muted: var(--sidebar-muted);
+  --color-sidebar-active: var(--sidebar-active);
+  --font-sans: var(--font-sans-brand), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-serif-brand), ui-serif, Georgia, serif;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+}
+
+/* Loading indicators appear after a short delay, so fast pages don't flicker. */
+@keyframes coena-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.coena-delayed-fade {
+  animation: coena-fade-in 0.2s ease-out 0.15s both;
+}
