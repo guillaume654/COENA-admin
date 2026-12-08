@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import {
-  CATEGORIES, FORMATS, fromApi, HEAD1, HEAD2, mergeFormats, toCsv, toRows,
+  CATEGORIES, FORMATS, byCategory, fromApi, HEAD1, HEAD2, mergeFormats, toCsv, toRows,
   type ApiResult, type Format, type Wine,
 } from "@/lib/coena-format";
 
@@ -176,7 +176,7 @@ export function Importer({ defaultName }: { defaultName: string }) {
     }
     await Promise.all(Array.from({ length: PARALLEL }, worker));
     results.sort((a, b) => cmpOrder(a.order, b.order));
-    setWines(mergeFormats(results.flatMap((r) => r.res.vins.map(fromApi))));
+    setWines(byCategory(mergeFormats(results.flatMap((r) => r.res.vins.map(fromApi)))));
     setIgnored(results.flatMap((r) => r.res.lignes_ignorees));
     setStatus(failed.length
       ? { msg: `Terminé, mais ${failed.length} lot(s) n’ont pas pu être traités (${failed.join(" ; ")}). Relancez pour réessayer.`, err: true }

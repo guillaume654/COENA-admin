@@ -52,6 +52,14 @@ export const HEAD2: string[] = ["Photo bouteille (xx.png)", "BIN", "Catégorie "
 /** First column (purchase price) of each format; sale price and stock follow. */
 const FMT_COL: Record<Format, number> = { "300": 26, "150": 29, "75": 32, "50": 35, "37.5": 38 };
 
+// Noms de région du data model COENA : la Loire et le Rhône y sont « Loire » et « Rhone » (sans accent).
+const REGION_ALIASES: [RegExp, string][] = [[/^(vall[ée]e de la loire|val de loire|loire valley|loire)$/i, "Loire"], [/^(vall[ée]e du rh[ôo]ne|rh[ôo]ne valley|rh[ôo]ne)$/i, "Rhone"]];
+export function coenaRegion(r: string): string {
+  const t = r.trim();
+  for (const [re, name] of REGION_ALIASES) if (re.test(t)) return name;
+  return t;
+}
+
 let nextId = 1;
 
 export function fromApi(v: ApiWine): Wine {
@@ -59,7 +67,7 @@ export function fromApi(v: ApiWine): Wine {
   for (const x of v.formats) f[x.format] = { a: x.prix_achat, v: x.prix_vente, s: x.stock };
   return {
     id: nextId++,
-    cat: v.categorie, pays: v.pays, region: v.region, appellation: v.appellation, domaine: v.domaine,
+    cat: v.categorie, pays: v.pays, region: coenaRegion(v.region), appellation: v.appellation, domaine: v.domaine,
     millesime: v.millesime, f, verre: v.prix_verre, bio: v.bio, biodyn: v.biodynamie, naturel: v.naturel,
     note: v.a_verifier ?? "", source: v.source,
   };
@@ -86,8 +94,13 @@ export function mergeFormats(list: Wine[]): Wine[] {
   return out;
 }
 
+/** Stable sort by category, 0 (apéritif / sparkling) first: the order COENA expects in the file. */
+export function byCategory(wines: Wine[]): Wine[] {
+  return [...wines].sort((x, y) => x.cat - y.cat);
+}
+
 export function toRows(wines: Wine[]): (string | number)[][] {
-  return wines.map((w) => {
+  return byCategory(wines).map((w) => {
     const r: (string | number)[] = new Array(HEAD2.length).fill("");
     r[2] = w.cat; r[3] = w.pays; r[4] = w.region; r[5] = w.appellation; r[6] = w.domaine; r[7] = w.millesime;
     for (const [fm, x] of Object.entries(w.f) as [Format, NonNullable<Wine["f"][Format]>][]) {
