@@ -94,9 +94,17 @@ export function mergeFormats(list: Wine[]): Wine[] {
   return out;
 }
 
-/** Stable sort by category, 0 (apéritif / sparkling) first: the order COENA expects in the file. */
+/** Ignores accents and case, so "Côte-Rôtie" sorts like "cote-rotie". Same rule as the Saint-Roch script. */
+const sortKey = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const cmp = (a: string, b: string) => { const x = sortKey(a), y = sortKey(b); return x < y ? -1 : x > y ? 1 : 0; };
+
+/**
+ * Order of the COENA file: category (0 apéritif / sparkling first), then country, region and appellation.
+ * The sort is stable, so wines of one appellation keep the order of the source list.
+ */
 export function byCategory(wines: Wine[]): Wine[] {
-  return [...wines].sort((x, y) => x.cat - y.cat);
+  return [...wines].sort((x, y) =>
+    x.cat - y.cat || cmp(x.pays, y.pays) || cmp(x.region, y.region) || cmp(x.appellation, y.appellation));
 }
 
 export function toRows(wines: Wine[]): (string | number)[][] {
