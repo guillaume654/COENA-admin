@@ -60,16 +60,34 @@ export function coenaRegion(r: string): string {
   return t;
 }
 
+/**
+ * Champagnes: "Champagne" is already the region, so COENA shows the house as the appellation and the cuvée as the
+ * domaine ("Agrapart & Fils" / "7 Crus, Extra Brut"). Applied on our side too, in case the answer still has
+ * appellation "Champagne" and domaine "House – Cuvée". Returns a note when the cuvée is missing.
+ */
+export function coenaChampagne(region: string, appellation: string, domaine: string): { appellation: string; domaine: string; note?: string } {
+  const m = /^champagne\b\s*(.*)$/i.exec(appellation.trim());
+  if (region !== "Champagne" || !m) return { appellation, domaine };
+  const [house, ...rest] = domaine.split(/\s+[–—-]\s+/);
+  let cuvee = rest.join(" – ").trim();
+  const cru = m[1].trim(); // "Champagne Grand Cru" → "Grand Cru" goes with the cuvée
+  if (cru && !cuvee.toLowerCase().includes(cru.toLowerCase())) cuvee = [cuvee, cru].filter(Boolean).join(", ");
+  if (!cuvee) return { appellation: house.trim(), domaine: house.trim(), note: "Cuvée non précisée" };
+  return { appellation: house.trim(), domaine: cuvee };
+}
+
 let nextId = 1;
 
 export function fromApi(v: ApiWine): Wine {
   const f: Wine["f"] = {};
   for (const x of v.formats) f[x.format] = { a: x.prix_achat, v: x.prix_vente, s: x.stock };
+  const region = coenaRegion(v.region);
+  const ch = coenaChampagne(region, v.appellation, v.domaine);
   return {
     id: nextId++,
-    cat: v.categorie, pays: v.pays, region: coenaRegion(v.region), appellation: v.appellation, domaine: v.domaine,
+    cat: v.categorie, pays: v.pays, region, appellation: ch.appellation, domaine: ch.domaine,
     millesime: v.millesime, f, verre: v.prix_verre, bio: v.bio, biodyn: v.biodynamie, naturel: v.naturel,
-    note: v.a_verifier ?? "", source: v.source,
+    note: v.a_verifier ?? ch.note ?? "", source: v.source,
   };
 }
 
