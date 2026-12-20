@@ -88,7 +88,7 @@ export function fromApi(v: ApiWine): Wine {
   const ch = coenaChampagne(region, v.appellation, v.domaine);
   return {
     id: nextId++,
-    cat: v.categorie, pays: v.pays, region, appellation: ch.appellation, domaine: ch.domaine,
+    cat: v.categorie, pays: rp.pays, region, appellation: ch.appellation, domaine: ch.domaine,
     millesime: v.millesime, f, verre: v.prix_verre, bio: v.bio, biodyn: v.biodynamie, naturel: v.naturel,
     note: [v.a_verifier ?? ch.note, rp.note].filter(Boolean).join(" · "), source: v.source,
   };
