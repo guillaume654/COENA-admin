@@ -2,6 +2,7 @@ import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { FORMATS, type ApiResult } from "./coena-format";
+import { regionsPourPrompt } from "./coena-regions";
 
 /**
  * Turns one piece of a wine list (spreadsheet rows as text, one PDF page, or one photo) into COENA wines,
@@ -105,6 +106,7 @@ On te donne un extrait d'une carte des vins ou d'un inventaire de cave, dans un 
 Pour chaque vin, renvoie une entrée. COENA regroupe les vins par pays, puis région, puis appellation, et affiche ensuite le champ « domaine » : ces quatre champs doivent donc être propres et cohérents d'une ligne à l'autre.
 - pays : en français (France, Italie, Espagne, Allemagne, Portugal…).
 - region : la grande région viticole, toujours écrite de la même façon : Champagne, Bourgogne, Bordeaux, Loire, Rhone (sans accent), Alsace, Jura, Savoie, Provence, Corse, Languedoc-Roussillon, Sud-Ouest, Beaujolais ; hors de France, la région usuelle (Toscane, Piémont, Moselle, Douro…).
+- Pour ces pays, region doit être exactement un nom de la liste COENA : ${regionsPourPrompt()}. Prends l'appellation d'origine (AOG) de l'étiquette si elle est dans la liste (« AOG Guerrouane » → Guerrouane), sinon la région où se trouve le domaine (ex. Les Domaines Amal et leur gamme Carat → Zaer, Médaillon d'Ouled Thaleb → Benslimane, S de Siroua → Zenata, Château Roslane → Meknès). Si tu ne la connais pas avec certitude, mets « Autre » et signale-le dans a_verifier ; n'écris jamais le nom du pays comme région.
 - appellation : le nom officiel, orthographe correcte, sans « AOC/AOP » (Sancerre, Pouilly-Fumé, Saint-Aubin 1er Cru, Champagne, IGP Pays d'Oc, Vin de France…). Mets le niveau de cru dans l'appellation (« Meursault 1er Cru », « Alsace Grand Cru »), le climat ou lieu-dit va dans le domaine.
 - domaine : « Producteur – Cuvée/climat », nom du producteur corrigé (ex. « ALPHOSE MELLOT, SATTELITTE » → « Alphonse Mellot – Satellite »). S'il n'y a pas de cuvée, le producteur seul.
 - Champagnes (region Champagne) : COENA les regroupe déjà sous la région, donc appellation = la maison (« Agrapart & Fils », « Dom Pérignon », « Louis Roederer ») et domaine = la cuvée, avec le style s'il est donné (« 7 Crus, Extra Brut », « Blanc de Blancs Extra Brut »). Le niveau de cru va dans le domaine (« Vénus Grand Cru, Brut Nature »). Si la cuvée n'est pas indiquée, mets la maison seule dans domaine et signale-le dans a_verifier.

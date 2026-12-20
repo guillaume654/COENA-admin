@@ -3,6 +3,8 @@
  * with its two header rows. Shared by the browser (export) and the server (types).
  */
 
+import { regionDuPays } from "./coena-regions";
+
 export const FORMATS = ["300", "150", "75", "50", "37.5"] as const;
 export type Format = (typeof FORMATS)[number];
 
@@ -81,13 +83,14 @@ let nextId = 1;
 export function fromApi(v: ApiWine): Wine {
   const f: Wine["f"] = {};
   for (const x of v.formats) f[x.format] = { a: x.prix_achat, v: x.prix_vente, s: x.stock };
-  const region = coenaRegion(v.region);
+  const rp = regionDuPays(v.pays, coenaRegion(v.region));
+  const region = rp.region;
   const ch = coenaChampagne(region, v.appellation, v.domaine);
   return {
     id: nextId++,
     cat: v.categorie, pays: v.pays, region, appellation: ch.appellation, domaine: ch.domaine,
     millesime: v.millesime, f, verre: v.prix_verre, bio: v.bio, biodyn: v.biodynamie, naturel: v.naturel,
-    note: v.a_verifier ?? ch.note ?? "", source: v.source,
+    note: [v.a_verifier ?? ch.note, rp.note].filter(Boolean).join(" · "), source: v.source,
   };
 }
 
